@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <title>Controle de Estoque</title>
+    <style>
+        body { font-family: Arial, sans-serif; margin: 20px; }
+        h1 { color: #333; }
+        form { margin-bottom: 20px; }
+        input, button { padding: 8px; margin: 5px; }
+        table { border-collapse: collapse; width: 100%; margin-top: 20px; }
+        th, td { border: 1px solid #ccc; padding: 8px; text-align: center; }
+        th { background: #f2f2f2; }
+        button { cursor: pointer; }
+    </style>
+</head>
+<body>
+    <h1>📦 Controle de Estoque</h1>
+
+    <h2>Cadastrar Produto</h2>
+    <form id="formCadastro">
+        <input type="text" id="nome" placeholder="Nome" required>
+        <input type="number" id="preco" step="0.01" placeholder="Preço" required>
+        <input type="number" id="quantidade" placeholder="Quantidade" required>
+        <button type="submit">Cadastrar</button>
+    </form>
+
+    <h2>Lista de Produtos</h2>
+    <table>
+        <thead>
+            <tr><th>ID</th><th>Nome</th><th>Preço</th><th>Quantidade</th><th>Ações</th></tr>
+        </thead>
+        <tbody id="tabelaProdutos"></tbody>
+    </table>
+
+    <script>
+        async function carregarProdutos() {
+            const res = await fetch("/produtos");
+            const produtos = await res.json();
+            const tabela = document.getElementById("tabelaProdutos");
+            tabela.innerHTML = "";
+            produtos.forEach(p => {
+                tabela.innerHTML += `
+                    <tr>
+                        <td>${p.id_produto}</td>
+                        <td>${p.nome}</td>
+                        <td>R$ ${p.preco.toFixed(2)}</td>
+                        <td>${p.quantidade}</td>
+                        <td>
+                            <button onclick="alterar(${p.id_produto}, 1)">+1</button>
+                            <button onclick="alterar(${p.id_produto}, -1)">-1</button>
+                        </td>
+                    </tr>
+                `;
+            });
+        }
+
+        async function alterar(id, valor) {
+            const url = valor > 0 ? /produto/${id}/incrementar : /produto/${id}/decrementar;
+            await fetch(url, {
+                method: "PUT",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ quantidade: Math.abs(valor) })
+            });
+            carregarProdutos();
+        }
+
+        document.getElementById("formCadastro").addEventListener("submit", async (e) => {
+            e.preventDefault();
+            const nome = document.getElementById("nome").value;
+            const preco = parseFloat(document.getElementById("preco").value);
+            const quantidade = parseInt(document.getElementById("quantidade").value);
+
+            await fetch("/produto", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ nome, preco, quantidade })
+            });
+
+            e.target.reset();
+            carregarProdutos();
+        });
+
+        carregarProdutos();
+    </script>
+</body>
+</html>
